@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IDS Inventory Automation | Final Masterpiece</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #ff9d00;
+            --bg: #020617;
+            --glass: rgba(255, 255, 255, 0.02);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(243, 156, 18, 0.08) 0, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(231, 76, 60, 0.08) 0, transparent 50%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 680px;
+            padding: 2rem;
+        }
+
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(50px);
+            border: 1px solid var(--glass-border);
+            border-radius: 48px;
+            padding: 4.5rem 3.5rem;
+            box-shadow: 0 50px 120px -30px rgba(0, 0, 0, 0.9);
+            text-align: center;
+            animation: fadeIn 1s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            font-size: 3.4rem;
+            font-weight: 900;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #fff 40%, #64748b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1.5px;
+        }
+
+        p.subtitle {
+            color: #64748b;
+            margin-bottom: 4rem;
+            font-size: 1.25rem;
+            font-weight: 400;
+        }
+
+        .upload-area {
+            border: 1px solid var(--glass-border);
+            border-radius: 35px;
+            padding: 6rem 2rem;
+            cursor: pointer;
+            transition: all 0.6s cubic-bezier(0.165, 0.84, 0.44, 1);
+            background: rgba(255, 255, 255, 0.005);
+            position: relative;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: rgba(255, 157, 0, 0.03);
+            transform: scale(1.01);
+            box-shadow: 0 0 40px rgba(255, 157, 0, 0.1);
+        }
+
+        .upload-area i {
+            font-size: 5rem;
+            color: var(--primary);
+            margin-bottom: 2rem;
+            display: block;
+            filter: drop-shadow(0 0 15px rgba(255, 157, 0, 0.4));
+        }
+
+        .upload-area span {
+            font-size: 1.4rem;
+            color: #e2e8f0;
+            display: block;
+            font-weight: 600;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .loader-container {
+            display: none;
+            margin-top: 3rem;
+        }
+
+        .loader {
+            width: 55px;
+            height: 55px;
+            border: 4px solid rgba(255, 255, 255, 0.03);
+            border-left-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .results {
+            display: none;
+            margin-top: 4rem;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .success-msg {
+            color: #34d399;
+            margin-bottom: 3rem;
+            font-size: 1.4rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .download-group {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+        }
+
+        .btn-download {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+            padding: 1.5rem 2.8rem;
+            border-radius: 22px;
+            text-decoration: none;
+            color: white;
+            font-weight: 900;
+            transition: all 0.4s ease;
+            flex: 1;
+            border: none;
+            cursor: pointer;
+            font-size: 1.15rem;
+            letter-spacing: 1px;
+        }
+
+        .excel-btn {
+            background: #065f46;
+            box-shadow: 0 15px 35px rgba(6, 95, 70, 0.3);
+        }
+
+        .excel-btn:hover {
+            transform: translateY(-6px);
+            background: #059669;
+            box-shadow: 0 25px 50px rgba(6, 95, 70, 0.4);
+        }
+
+        .pdf-btn {
+            background: #7f1d1d;
+            box-shadow: 0 15px 35px rgba(127, 29, 29, 0.3);
+        }
+
+        .pdf-btn:hover {
+            transform: translateY(-6px);
+            background: #dc2626;
+            box-shadow: 0 25px 50px rgba(127, 29, 29, 0.4);
+        }
+
+        .footer {
+            margin-top: 5rem;
+            color: #334155;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="glass-card">
+            <h1>IDS Automation</h1>
+            <p class="subtitle">Magic Inventory Reports Generator</p>
+
+            <div class="upload-area" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                <i class="fas fa-file-invoice"></i>
+                <span id="fileName">Upload Excel Report Here</span>
+                <input type="file" id="fileInput" accept=".xlsx, .xls">
+            </div>
+
+            <div class="loader-container" id="loader">
+                <div class="loader"></div>
+                <p style="margin-top: 2rem; color: #475569; font-weight: 700;">Processing data...</p>
+            </div>
+
+            <div class="results" id="results">
+                <p class="success-msg"><i class="fas fa-check-circle"></i> Report is Ready!</p>
+                <div class="download-group">
+                    <button class="btn-download excel-btn" onclick="downloadExcel()">
+                        <i class="fas fa-file-excel"></i> Download Excel
+                    </button>
+                    <button class="btn-download pdf-btn" onclick="downloadPDF()">
+                        <i class="fas fa-file-pdf"></i> Download PDF
+                    </button>
+                </div>
+            </div>
+
+            <p class="footer">Developer by Bharat Lal Verma</p>
+        </div>
+    </div>
+
+    <script>
+        let processedData = [];
+        let monthYearStr = "Monthly Report";
+
+        const fileInput = document.getElementById('fileInput');
+        const fileNameDisp = document.getElementById('fileName');
+        const loader = document.getElementById('loader');
+        const results = document.getElementById('results');
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) handleFile(file);
+        });
+
+        function handleFile(file) {
+            fileNameDisp.innerText = file.name;
+            loader.style.display = 'block';
+            results.style.display = 'none';
+
+            const monthMatch = file.name.match(/(January|February|March|April|May|June|July|August|September|October|November|December)[^0-9]*(\d{4})/i);
+            if (monthMatch) {
+                monthYearStr = monthMatch[1].charAt(0).toUpperCase() + monthMatch[1].slice(1).toLowerCase() + " " + monthMatch[2];
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
+                processRows(rows);
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function toNum(val) {
+            if (!val) return 0;
+            if (typeof val === 'string') val = val.replace(/,/g, '');
+            const n = parseFloat(val);
+            return isNaN(n) ? 0 : n;
+        }
+
+        function processRows(rows) {
+            processedData = [];
+            let serialCount = 1;
+
+            for (let i = 0; i < rows.length; i++) {
+                const colA = String(rows[i][0] || "").trim();
+                const colD = String(rows[i][3] || "").trim();
+
+                if (/^\d+-[A-Z\s&,]+$/.test(colA)) {
+                    processedData.push({ type: 'category', label: colA });
+                    continue;
+                }
+
+                if (/\d+-\d+/.test(colA) && colD !== "" && colD.toLowerCase() !== "nan") {
+                    const dataRow = rows[i + 1];
+                    if (dataRow) {
+                        const opening = toNum(dataRow[0]);
+                        const receipt = toNum(dataRow[3]);
+                        const issue = toNum(dataRow[6]);
+                        const closing = toNum(dataRow[10]);
+                        const rate = toNum(dataRow[11]);
+                        const value = toNum(dataRow[13]);
+
+                        processedData.push({
+                            type: 'item',
+                            sNo: serialCount++,
+                            name: colD,
+                            opening: opening,
+                            receipt: receipt,
+                            total: opening + receipt,
+                            issue: issue,
+                            closing: closing,
+                            rate: rate,
+                            value: value
+                        });
+                        i++;
+                    }
+                }
+            }
+
+            setTimeout(() => {
+                loader.style.display = 'none';
+                results.style.display = 'block';
+            }, 1000);
+        }
+
+        async function downloadExcel() {
+            const workbook = new ExcelJS.Workbook();
+            const worksheet = workbook.addWorksheet('Inventory');
+            const reportTitle = `Main Store Inventory Report of ${monthYearStr}`;
+
+            worksheet.columns = [
+                { key: 'sNo', width: 7 },
+                { key: 'name', width: 62 },
+                { key: 'opening', width: 10 },
+                { key: 'receipt', width: 10 },
+                { key: 'total', width: 10 },
+                { key: 'issue', width: 10 },
+                { key: 'closing', width: 10 },
+                { key: 'rate', width: 10 },
+                { key: 'value', width: 13 }
+            ];
+
+            const titleRow = worksheet.addRow([reportTitle]);
+            worksheet.mergeCells('A1:I1');
+            titleRow.getCell(1).font = { bold: true, size: 22 };
+            titleRow.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+            titleRow.height = 45;
+
+            const headers = ["S.NO.", "ITEMS NAME", "OPENING", "RECEIPT", "TOTAL", "ISSUE", "CLOSING", "RATE", "VALUE"];
+            const headerRow = worksheet.addRow(headers);
+            headerRow.eachCell((cell) => {
+                cell.font = { bold: true, color: { argb: '000000' } };
+                cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+            });
+
+            processedData.forEach(row => {
+                if (row.type === 'category') {
+                    const r = worksheet.addRow([row.label]);
+                    worksheet.mergeCells(`A${r.number}:I${r.number}`);
+                    const cell = r.getCell(1);
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD580' } };
+                    cell.font = { bold: true };
+                    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+                } else {
+                    const r = worksheet.addRow([
+                        row.sNo, row.name, row.opening, row.receipt, row.total, row.issue, row.closing, row.rate, row.value
+                    ]);
+                    r.eachCell((cell, colNum) => {
+                        cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+
+                        if (colNum === 1) {
+                            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        } else if (colNum === 2) {
+                            cell.alignment = { horizontal: 'left', vertical: 'middle' };
+                        } else {
+                            cell.alignment = { horizontal: 'right', vertical: 'middle' };
+                        }
+
+                        if (colNum >= 3) {
+                            cell.numFmt = '#,##0.00;[Red](#,##0.00);"-"';
+                        }
+                    });
+                }
+            });
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            saveAs(new Blob([buffer]), `${reportTitle}.xlsx`);
+        }
+
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'pt', 'a4');
+            const reportTitle = `Main Store Inventory Report of ${monthYearStr}`;
+
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+
+            doc.setFontSize(22);
+            doc.setFont("helvetica", "bold");
+            doc.setTextColor(0, 0, 0);
+            doc.text(reportTitle, pageWidth / 2, 40, { align: 'center' });
+
+            const tableBody = [];
+            processedData.forEach(row => {
+                if (row.type === 'category') {
+                    tableBody.push([{ content: row.label, colSpan: 9, styles: { fillColor: [255, 213, 128], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center', lineWidth: 0.5, lineColor: [0, 0, 0] } }]);
+                } else {
+                    tableBody.push([
+                        { content: row.sNo, styles: { halign: 'center' } },
+                        { content: row.name, styles: { halign: 'left' } },
+                        { content: row.opening.toFixed(2), styles: { halign: 'right' } },
+                        { content: row.receipt === 0 ? "-" : row.receipt.toFixed(2), styles: { halign: 'right' } },
+                        { content: row.total.toFixed(2), styles: { halign: 'right' } },
+                        { content: row.issue === 0 ? "-" : row.issue.toFixed(2), styles: { halign: 'right' } },
+                        { content: row.closing.toFixed(2), styles: { halign: 'right' } },
+                        { content: row.rate.toFixed(2), styles: { halign: 'right' } },
+                        { content: row.value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), styles: { halign: 'right' } }
+                    ]);
+                }
+            });
+
+            const marginLeft = 20;
+            const marginRight = 23;
+            const availableWidth = pageWidth - marginLeft - marginRight;
+
+            doc.autoTable({
+                startY: 65,
+                margin: { left: marginLeft, right: marginRight, top: 20, bottom: 40 },
+                head: [["S.NO.", "ITEMS NAME", "OPENING", "RECEIPT", "TOTAL", "ISSUE", "CLOSING", "RATE", "VALUE"]],
+                body: tableBody,
+                theme: 'grid',
+                styles: { fontSize: 8, cellPadding: 2, font: 'helvetica', textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.5 },
+                headStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center', lineWidth: 0.5, lineColor: [0, 0, 0] },
+                columnStyles: {
+                    0: { cellWidth: 25 },
+                    1: { cellWidth: 215 },
+                    2: { cellWidth: 48 },
+                    3: { cellWidth: 40 },
+                    4: { cellWidth: 40 },
+                    5: { cellWidth: 38 },
+                    6: { cellWidth: 48 },
+                    7: { cellWidth: 45 },
+                    8: { cellWidth: 53 }
+                },
+                showHead: 'everyPage',
+                tableWidth: availableWidth,
+                didDrawPage: function (data) {
+                    // Footer styling
+                    doc.setFontSize(7);
+                    doc.setFont("helvetica", "normal");
+                    doc.setTextColor(100, 100, 100);
+
+                    // Left: Page Number
+                    const pageText = `Page ${data.pageNumber}`;
+                    doc.text(pageText, marginLeft, pageHeight - 15);
+
+                    // Right: Report Title
+                    doc.text(reportTitle, pageWidth - marginRight, pageHeight - 15, { align: 'right' });
+                }
+            });
+
+            doc.save(`${reportTitle}.pdf`);
+        }
+    </script>
+</body>
+
+</html>
